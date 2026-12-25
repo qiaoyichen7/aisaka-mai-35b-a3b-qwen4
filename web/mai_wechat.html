@@ -157,7 +157,7 @@
     border-radius: 10px; padding: 3px 12px; max-width: 82%; word-break: break-word;
   }
 
-  .row { display: flex; margin-bottom: 16px; align-items: flex-start; }
+  .row { display: flex; margin-bottom: 12px; align-items: flex-start; }   /* 微信式消息间距 */
   .row.me { flex-direction: row-reverse; }
   .av36 {
     width: 40px; height: 40px; border-radius: 4px; flex: none; margin: 0 11px;
@@ -933,9 +933,8 @@ function addTimeSep(ts) {
   msgsEl.dataset.lastTs = String(ts);
 }
 
-/* 一条消息：assistant 换行拆多条气泡 */
-function renderRow(role, content, animate) {
-  if (animate) addTimeSep(Date.now());
+/* 单条消息行：头像 + 一个气泡，微信里每条消息各自占一行、各自带头像 */
+function buildRow(role, text) {
   const row = document.createElement('div');
   row.className = 'row ' + (role === 'user' ? 'me' : 'mai');
   const av = document.createElement('div');
@@ -943,20 +942,35 @@ function renderRow(role, content, animate) {
   av.textContent = '';
   const stack = document.createElement('div');
   stack.className = 'stack';
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.textContent = text;
+  stack.appendChild(b);
+  row.appendChild(av);
+  row.appendChild(stack);
+  return row;
+}
+
+function buildTypingRow() {
+  const row = document.createElement('div');
+  row.className = 'row mai';
+  row.innerHTML = '<div class="av36"></div><div class="stack"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>';
+  return row;
+}
+
+/* 一条消息：assistant 按换行拆成多条独立消息，每条都像微信一样左侧带头像 */
+function renderRow(role, content, animate) {
+  if (animate) addTimeSep(Date.now());
   const parts = role === 'assistant'
     ? String(content || '').split('\n').map(s => s.trim()).filter(Boolean)
     : [String(content || '')];
+  let last = null;
   for (const p of (parts.length ? parts : [''])) {
-    const b = document.createElement('div');
-    b.className = 'bubble';
-    b.textContent = p;
-    stack.appendChild(b);
+    last = buildRow(role, p);
+    msgsEl.appendChild(last);
   }
-  row.appendChild(av);
-  row.appendChild(stack);
-  msgsEl.appendChild(row);
   if (animate) scrollBottom();
-  return row;
+  return last;
 }
 
 /* 带图片的消息：右侧一列图片气泡（点开看大图），有附言文字就接在下面 */
@@ -1051,12 +1065,11 @@ async function send() {
   const ctx = buildContext();
 
   setBusy(true);
-  const row = document.createElement('div');
-  row.className = 'row mai';
-  row.innerHTML = '<div class="av36"></div><div class="stack"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>';
-  msgsEl.appendChild(row);
+  const turn = document.createElement('div');
+  turn.className = 'turn';
+  turn.appendChild(buildTypingRow());
+  msgsEl.appendChild(turn);
   scrollBottom();
-  const stack = row.querySelector('.stack');
 
   let full = '';
   try {
@@ -1076,14 +1089,16 @@ async function send() {
     const decoder = new TextDecoder();
     let buf = '';
 
+    /* 流式输出：每行一条独立消息、各带头像；只增量更新文本避免头像闪烁 */
     const renderBubbles = (parts) => {
-      stack.innerHTML = '';
-      for (const p of parts) {
-        const b = document.createElement('div');
-        b.className = 'bubble';
-        b.textContent = p;
-        stack.appendChild(b);
-      }
+      const list = parts || [];
+      if (!list.length) return;   // 还没出可显示的行，保留打字气泡
+      while (turn.children.length < list.length) turn.appendChild(buildRow('assistant', ''));
+      while (turn.children.length > list.length) turn.removeChild(turn.lastChild);
+      list.forEach((p, i) => {
+        const b = turn.children[i].querySelector('.bubble');
+        if (b && b.textContent !== p) b.textContent = p;
+      });
       scrollBottom();
     };
 
@@ -1122,11 +1137,8 @@ async function send() {
     log.push({ role: 'assistant', content, ts: Date.now() });
     saveLog(); updateSession();
   } catch (err) {
-    stack.innerHTML = '';
-    const b = document.createElement('div');
-    b.className = 'bubble';
-    b.textContent = '（连接出错：' + err.message + '）';
-    stack.appendChild(b);
+    turn.innerHTML = '';
+    turn.appendChild(buildRow('assistant', '（连接出错：' + err.message + '）'));
     log.pop(); saveLog();
   } finally {
     setBusy(false);
