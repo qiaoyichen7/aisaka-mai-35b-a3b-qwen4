@@ -13,13 +13,13 @@ language:
   - zh
 ---
 
-# aisaka-mai-35b-a3b / Qwen4-35B-A3B · 樱岛麻衣 LoRA
+# mai-sakurajima-35b-qwen4-35b-a3b / Qwen4-35B-A3B · 樱岛麻衣 LoRA
 
 基于 **Qwen4-35B-A3B** 的 LoRA 微调（unsloth + trl SFT，`r=16 / alpha=16`，1 epoch / 104 步），
 语气与分句风格学自《青春猪头少年系列》樱岛麻衣的微信式多轮对话，回复每换行一条、拆成多个气泡发给对方。
 
 代码、训练/导出脚本、仿微信聊天前端在 GitHub：
-**https://github.com/qiaoyichen7/aisaka-mai-35b-a3b-qwen4**
+**https://github.com/qiaoyichen7/mai-sakurajima-35b-qwen4-35b-a3b**
 
 ## 文件
 

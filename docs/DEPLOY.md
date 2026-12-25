@@ -11,7 +11,7 @@
 目录建议：
 
 ```
-aisaka-mai-35b-a3b-qwen4/
+mai-sakurajima-35b-qwen4-35b-a3b/
 ├── models/
 │   ├── Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf
 │   ├── Qwen4-35B-A3B-Q8_0-00002-of-00002.gguf   # llama-server 会自动找同目录的 00002

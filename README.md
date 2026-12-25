@@ -1,4 +1,4 @@
-# aisaka-mai-35b-a3b/Qwen4-35B-A3B · 樱岛麻衣中文本地部署大模型人机恋微信对话版
+# mai-sakurajima-35b-qwen4-35b-a3b/Qwen4-35B-A3B · 樱岛麻衣中文本地部署大模型人机恋微信对话版
 
 > 基于 **Qwen4-35B-A3B** 的 LoRA 微调项目
 > 附带一个仿微信的多气泡网页聊天前端，支持流式输出、图片输入、本地语音转写、长期记忆
@@ -18,8 +18,8 @@
 然后把三样东西摆好、双击启动：
 
 ```powershell
-git clone https://github.com/qiaoyichen7/aisaka-mai-35b-a3b-qwen4
-cd aisaka-mai-35b-a3b-qwen4
+git clone https://github.com/qiaoyichen7/mai-sakurajima-35b-qwen4-35b-a3b
+cd mai-sakurajima-35b-qwen4-35b-a3b
 mkdir models
 # 把 Qwen4 基座两分片和 qwen4_mai_lora_qkv_gate.gguf 放进 models\
 # 复制 scripts\local_config.example.bat 为 scripts\local_config.bat，改里面的 LLAMA_BIN 等路径
@@ -32,7 +32,7 @@ Q8 在 32GB 内存上能跑但偏慢，想快就换 `scripts\start_mai_Q4.bat`�
 ## 目录结构
 
 ```
-aisaka-mai-35b-a3b-qwen4/
+mai-sakurajima-35b-qwen4-35b-a3b/
 ├── README.md
 ├── LICENSE
 ├── .gitignore
@@ -101,7 +101,7 @@ python scripts/fix_lora_qkv_gate.py --src qwen4_mai_lora.gguf --dst qwen4_mai_lo
 
 ## 数据与权重说明
 
-本仓库**只包含代码、配置、界面和少量示例对话**，不包含完整训练集
+本仓库**只包含代码、配置、界面和少量示例对话**，训练集的公开策略为：**不上传完整训练集，也不上传原始 PEFT adapter，只发布融合后的权重**（HF 上的 `qwen4_mai_lora_qkv_gate.gguf`）
 
 - 完整数据集整理自《青春猪头少年系列》中樱岛麻衣的台词与场景，版权属于原作者与出版方，不适合公开分发
 - 训练出的 LoRA 是衍生作品，请自行评估使用范围，**不要商用**
