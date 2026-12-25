@@ -1,6 +1,6 @@
 @echo off
-rem 复制本文件为 local_config.bat（同目录），改成你自己的路径即可，不会提交到 git
-rem 按需保留/修改，不需要的变量可以删掉
+rem Copy this file to local_config.bat (same folder) and edit paths for your machine.
+rem local_config.bat is gitignored. Keep only the variables you need to override.
 
 set "LLAMA_BIN=%USERPROFILE%\llama.cpp\llama-server.exe"
 set "BASE_Q8=%~dp0..\models\Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf"

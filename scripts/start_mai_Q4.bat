@@ -3,8 +3,9 @@ chcp 65001 >nul
 title Mai Qwen4 Q4
 
 rem ============================================================
-rem  可按需修改下面几个路径；或复制 local_config.example.bat 为
-rem  local_config.bat，在里面覆盖同名变量（该文件已被 .gitignore 忽略）
+rem  Edit the paths below, or copy local_config.example.bat to
+rem  local_config.bat and override the variables there
+rem  (local_config.bat is gitignored).
 rem ============================================================
 set "LLAMA_BIN=%USERPROFILE%\llama.cpp\llama-server.exe"
 set "BASE=%~dp0..\models\Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
@@ -14,20 +15,20 @@ if exist "%~dp0local_config.bat" call "%~dp0local_config.bat"
 if defined BASE_Q4 set "BASE=%BASE_Q4%"
 
 if not exist "%LLAMA_BIN%" (
-  echo [ERROR] 找不到 llama-server.exe: %LLAMA_BIN%
-  echo 请编辑 %~nx0 顶部的 LLAMA_BIN / BASE / LORA 三个路径。
+  echo [ERROR] llama-server.exe not found: %LLAMA_BIN%
+  echo Edit LLAMA_BIN / BASE / LORA at the top of %~nx0
   pause
   exit /b 1
 )
 if not exist "%BASE%" (
-  echo [ERROR] 找不到基座 GGUF 第一分片: %BASE%
-  echo 请编辑 %~nx0 顶部的 BASE 路径。
+  echo [ERROR] base GGUF shard 1 not found: %BASE%
+  echo Edit BASE at the top of %~nx0
   pause
   exit /b 1
 )
 if not exist "%LORA%" (
-  echo [ERROR] 找不到 LoRA 文件: %LORA%
-  echo 可到 Hugging Face 下载 qwen4_mai_lora_qkv_gate.gguf 放到 models 目录。
+  echo [ERROR] LoRA file not found: %LORA%
+  echo Download qwen4_mai_lora_qkv_gate.gguf from Hugging Face into the models folder.
   pause
   exit /b 1
 )
