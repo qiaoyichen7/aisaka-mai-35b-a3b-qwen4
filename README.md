@@ -8,7 +8,7 @@
 ## 下载即用
 
 训练好的 LoRA 权重（`qwen4_mai_lora_qkv_gate.gguf`，2.56GB）在 Hugging Face：
-**https://huggingface.co/qiaoyichen7/aisaka-mai-35b-a3b-qwen4**
+**https://huggingface.co/qiaoyichen7/mai-sakurajima-35b-qwen4-35b-a3b**
 
 还需要准备两样（都比较大，不在本仓库里）：
 
