@@ -25,10 +25,11 @@ language:
 
 | 文件 | 大小 | 说明 |
 |---|---|---|
-| `qwen4_mai_lora_qkv_gate.gguf` | 2.56GB | **推荐用这个**。给 llama.cpp `--lora` 用的融合版：已把线性注意力层的 `attn_qkv` + `attn_gate` 融成基座期望的 `attn_qkv_gate`（rank 32 / alpha 16，数值与原训练等价） |
-| `adapter/adapter_model.safetensors` | 3.49GB | 原始 PEFT adapter（注意力层 + MoE 专家层 3D LoRA），用于自己合并或重新转 GGUF |
-| `adapter/adapter_config.json` | — | PEFT 配置 |
-| `adapter/chat_template.jinja`、`tokenizer_config.json`、`unsloth_gguf.json` | — | 训练时的模板/分词器配置与基座信息 |
+| `qwen4_mai_lora_qkv_gate.gguf` | 2.56GB | llama.cpp `--lora` 用的融合版：已把线性注意力层的 `attn_qkv` + `attn_gate` 融成基座期望的 `attn_qkv_gate`（rank 32 / alpha 16，数值与原训练等价） |
+
+说明：原始 PEFT adapter（`adapter_model.safetensors`，3.49GB，含注意力层 + MoE 专家层 3D LoRA）没有上传，
+因为 llama.cpp 不能直接挂它；需要的话可以用 GitHub 仓库里的 `scripts/train_lora.py` 复现训练得到，
+或按 `docs/TRAINING.md` 的导出流程从自己的 adapter 生成同款 GGUF。
 
 ## 怎么用
 
