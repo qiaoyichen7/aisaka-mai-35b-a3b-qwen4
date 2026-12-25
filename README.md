@@ -5,23 +5,6 @@
 
 ![聊天界面](docs/screenshot.png)
 
-上一版（Qwen3-14B，14.6GB Q8、低配机器更友好）：https://github.com/qiaoyichen7/aisaka-mai-14b-qwen3-14b
-
-## 这一版有什么
-
-- **基座**：Qwen4-35B-A3B（MoE，激活约 3B）官方 Q8_0 GGUF，两分片 55.9GB；LoRA **不合并权重**，llama.cpp `--lora` 直接挂载，省内存也省事
-- **数据**：413 段微信式多轮对话（4687 条消息：user 2022 / assistant 2252；对话正文约 8.2 万字，加上每条 958 字的人设 system 共约 47.8 万字；230 段是麻衣先开口）；麻衣多句连发用换行分隔
-- **训练**：unsloth + trl SFT，LoRA `r=16 / alpha=16`，注意力层 + MoE 专家层（3D LoRA），1 epoch / 104 步，loss 4.58 → 3.1–3.5
-- **踩坑修复**（都在仓库里）：
-  - 给 llama.cpp 的 `convert_lora_to_gguf.py` 打补丁，让 3D 专家 LoRA 能转 GGUF
-  - `qwen4exp` 基座把线性注意力的 QKV + gate 合并成了 `attn_qkv_gate`，提供融合脚本，把 PEFT 的两对 LoRA 融成一对、数值等价
-- **前端**：单文件 `web/mai_wechat.html`，仿微信电脑版
-  - 多气泡：麻衣每换行落成一个新气泡，等待首字时显示「正在输入」三点动画
-  - 流式输出、Enter 发送 / Shift+Enter 换行、聊天记录存浏览器
-  - **语音输入**：仿微信按住说话（按住按钮 / 空格 / Alt，上滑取消，松开自动发送），启动脚本自动允许麦克风
-  - **长期记忆**：说「你要记住…」时模型输出 `@@MEMO@@` 标记，页面隐藏该行并存入长期记忆，左侧栏可管理，每次请求自动拼进 system
-  - **图片输入**：按钮 / 粘贴 / 拖拽，自动压缩、缩略图、看大图；纯文本基座会如实告知看不到图，带视觉投影的模型自动切多模态格式
-
 ## 下载即用
 
 训练好的 LoRA 权重（`qwen4_mai_lora_qkv_gate.gguf`，2.56GB）在 Hugging Face：
