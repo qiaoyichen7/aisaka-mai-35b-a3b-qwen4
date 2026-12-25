@@ -2,8 +2,6 @@
 
 基于 **Qwen4-35B-A3B** 的 LoRA 微调项目，附带一个仿微信的多气泡网页聊天前端，支持流式输出、图片输入、本地语音转写、长期记忆。
 
-![聊天界面](docs/screenshot.png)
-
 ## 下载即用
 
 训练好的 LoRA 权重（`qwen4_mai_lora_qkv_gate.gguf`，2.56GB）在 Hugging Face：
