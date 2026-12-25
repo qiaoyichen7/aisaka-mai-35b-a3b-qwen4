@@ -74,6 +74,7 @@ aisaka-mai-35b-a3b-qwen4/
 └── docs/
     ├── TRAINING.md              # 训练、导出、踩坑的完整记录
     ├── DEPLOY.md                # 本地部署、实测速度、前端功能、故障排查
+    ├── HF_MODEL_CARD.md         # Hugging Face 模型主页那份说明
     └── screenshot.png           # 界面截图
 ```
 
