@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微信</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    background: #f0f0f0; color: #191919; font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { display: flex; flex-direction: column; height: 100vh; min-width: 860px; background: #f0f0f0; }
+
+  /* 顶部窗口标题栏 */
+  .titlebar {
+    height: 30px; flex: none; display: flex; align-items: center; justify-content: flex-end;
+    background: #f0f0f0; user-select: none;
+  }
+  .titlebar .tb { display: flex; align-items: center; height: 100%; }
+  .titlebar .tb span {
+    width: 36px; height: 28px; display: flex; align-items: center; justify-content: center;
+    color: #6f6f6f; font-size: 12px; cursor: default;
+  }
+  .titlebar .tb span:hover { background: #e2e2e2; }
+  .titlebar .tb span.close:hover { background: #e81123; color: #fff; }
+  .titlebar .tb span.pin { margin-right: 26px; }
+  .titlebar .pin svg { width: 14px; height: 14px; fill: #6f6f6f; }
+  .main { flex: 1; min-height: 0; display: flex; }
+
+  /* ================= 左侧浅灰导航栏（64px） ================= */
+  .rail {
+    width: 64px; flex: none; background: #ededed;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 0 14px;
+  }
+  .rail .me {
+    width: 38px; height: 38px; border-radius: 5px; margin-bottom: 24px; flex: none;
+    background: url('avatar_cheng.jpg') center/cover no-repeat, linear-gradient(135deg, #8fb4df, #4f7fc4);
+    color: transparent; font-size: 0; overflow: hidden;
+  }
+  .rail .ico {
+    width: 40px; height: 40px; border-radius: 6px; margin-bottom: 14px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    color: #8b8b8b; cursor: default;
+  }
+  .rail .ico svg { width: 25px; height: 25px; fill: currentColor; }
+  .rail .ico:hover { color: #5a5a5a; }
+  .rail .ico.active { color: #07c160; }
+  .rail .ico.active:hover { color: #07c160; }
+  .rail .spacer { flex: 1; }
+
+  /* ================= 会话列表（292px） ================= */
+  .list {
+    width: 292px; flex: none; background: #f3f3f3; border-right: 1px solid #e4e4e4;
+    display: flex; flex-direction: column; position: relative;
+  }
+  .list-top { padding: 15px 14px 12px; display: flex; align-items: center; gap: 12px; }
+  .search {
+    flex: 1; height: 32px; background: #ffffff; border-radius: 6px;
+    display: flex; align-items: center; gap: 7px; padding: 0 10px;
+  }
+  .search svg { width: 14px; height: 14px; fill: #b3b3b3; flex: none; }
+  .search input {
+    border: none; background: transparent; outline: none; width: 100%;
+    font-size: 13px; color: #333; font-family: inherit;
+  }
+  .search input::placeholder { color: #a9a9a9; }
+  .plus {
+    width: 28px; height: 28px; border-radius: 50%; color: #7a7a7a; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; user-select: none;
+  }
+  .plus svg { width: 23px; height: 23px; fill: currentColor; }
+  .plus:hover { color: #4a4a4a; }
+
+  .sessions { flex: 1; overflow-y: auto; }
+  .session {
+    display: flex; align-items: center; gap: 11px; height: 68px; padding: 0 14px 0 16px;
+    background: #f3f3f3; cursor: default;
+  }
+  .session:hover { background: #eaeaea; }
+  .session.active { background: #10b257; }
+  .session.active:hover { background: #0ea750; }
+  .session .av {
+    width: 44px; height: 44px; border-radius: 4px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #fff;
+    background: url('avatar_sakurajima.jpg') center/cover no-repeat, linear-gradient(135deg, #f0b6c8, #d97f9d);
+  }
+  .session .info { flex: 1; min-width: 0; }
+  .session .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .session .nick { font-size: 15px; color: #191919; }
+  .session .time { font-size: 12px; color: #a6a6a6; flex: none; margin-left: 8px; }
+  .session.active .nick, .session.active .time, .session.active .preview { color: #ffffff; }
+  .session.active .time { color: rgba(255,255,255,.88); }
+  .session .preview {
+    margin-top: 4px; font-size: 12.5px; color: #9a9a9a;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .session.active .preview { color: rgba(255,255,255,.92); }
+
+  /* 会话列表底部：长期记忆入口 */
+  .mem-entry {
+    flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px;
+    border-top: 1px solid #e6e6e6; background: #f3f3f3; cursor: pointer; user-select: none;
+    font-size: 13.5px; color: #4a4a4a;
+  }
+  .mem-entry:hover { background: #eaeaea; }
+  .mem-entry svg { width: 15px; height: 15px; fill: #8b8b8b; flex: none; }
+  .mem-entry .mem-count {
+    margin-left: auto; font-size: 12px; color: #8a8a8a; background: #e4e4e4;
+    border-radius: 9px; padding: 1px 8px; min-width: 8px; text-align: center;
+  }
+  .mem-entry .mem-count.hide { display: none; }
+
+  /* ================= 右侧聊天区 ================= */
+  .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #f5f5f5; position: relative; }
+  .chat-top {
+    height: 52px; flex: none; background: #f7f7f7; border-bottom: 1px solid #e7e7e7;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 22px;
+    position: relative;
+  }
+  .chat-top .title { font-size: 16px; font-weight: 500; color: #191919; line-height: 52px; }
+  .typing-label { margin-left: 12px; font-size: 12px; color: #999; display: none; }
+  .typing-label.show { display: inline; }
+  .conn { font-size: 12px; color: #c25c5c; margin-left: 12px; display: none; }
+  .conn.show { display: inline; }
+  .top-right { display: flex; align-items: center; gap: 2px; }
+  .hbtn {
+    width: 34px; height: 30px; border-radius: 5px; display: flex; align-items: center; justify-content: center;
+    color: #3f3f3f; cursor: default; user-select: none; position: relative;
+  }
+  .hbtn:hover { background: #e8e8e8; }
+  .hbtn svg { width: 21px; height: 21px; fill: currentColor; }
+  .hbtn .caret { width: 9px; height: 9px; margin-left: -4px; }
+  .more-btn {
+    width: 34px; height: 30px; border-radius: 5px; display: flex; align-items: center; justify-content: center;
+    color: #3f3f3f; cursor: pointer; user-select: none; letter-spacing: 1px; font-size: 18px; font-weight: 600;
+  }
+  .more-btn:hover { background: #e8e8e8; }
+
+  #banner { font-size: 12px; padding: 7px 22px; background: #fff6e0; color: #8a6500; border-bottom: 1px solid #f0dfb0; }
+
+  #msgs { flex: 1; overflow-y: auto; padding: 18px 24px 16px; }
+  #msgs::-webkit-scrollbar, .sessions::-webkit-scrollbar, .emoji-grid::-webkit-scrollbar, .modal-body::-webkit-scrollbar { width: 6px; }
+  #msgs::-webkit-scrollbar-thumb, .sessions::-webkit-scrollbar-thumb { background: #cfcfcf; border-radius: 3px; }
+  #msgs::-webkit-scrollbar-thumb:hover { background: #bcbcbc; }
+
+  .time-sep { text-align: center; margin: 10px 0 16px; }
+  .time-sep span { font-size: 12px; color: #b2b2b2; }
+  .mem-note { text-align: center; margin: 6px 0 14px; }
+  .mem-note span {
+    display: inline-block; font-size: 12px; color: #8d8d8d; background: #e9e9e9;
+    border-radius: 10px; padding: 3px 12px; max-width: 82%; word-break: break-word;
+  }
+
+  .row { display: flex; margin-bottom: 16px; align-items: flex-start; }
+  .row.me { flex-direction: row-reverse; }
+  .av36 {
+    width: 40px; height: 40px; border-radius: 4px; flex: none; margin: 0 11px;
+    display: flex; align-items: center; justify-content: center; color: #fff; font-size: 15px;
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+  }
+  .row.mai .av36 { background-image: url('avatar_sakurajima.jpg'); }
+  .row.me  .av36 { background-image: url('avatar_cheng.jpg'); }
+  .stack { display: flex; flex-direction: column; gap: 6px; max-width: 64%; align-items: flex-start; }
+  .row.me .stack { align-items: flex-end; }
+  .bubble {
+    position: relative; padding: 8px 12px; border-radius: 6px; font-size: 15px; line-height: 1.5;
+    word-break: break-word; white-space: pre-wrap; color: #191919; max-width: 100%;
+  }
+  .row.mai .bubble { background: #ebebeb; }
+  .row.me .bubble { background: #95ec69; }
+  .typing { display: inline-flex; gap: 4px; align-items: center; height: 21px; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: #b9b9b9; animation: blink 1.2s infinite ease-in-out; }
+  .typing i:nth-child(2) { animation-delay: .2s; }
+  .typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,60%,100% { opacity: .25; transform: translateY(0); } 30% { opacity: .95; transform: translateY(-2px); } }
+
+  /* ================= 输入区（白色圆角卡片） ================= */
+  .composer {
+    flex: none; margin: 0 12px 12px; background: #ffffff; border: 1px solid #e4e4e4; border-radius: 8px;
+    position: relative; display: flex; flex-direction: column;
+  }
+  .tools { display: flex; align-items: center; gap: 4px; padding: 0; height: 34px; flex: 1; }
+  .tool {
+    width: 30px; height: 30px; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    color: #4f4f4f; cursor: pointer; user-select: none;
+  }
+  .tool:hover { background: #f0f0f0; }
+  .tool.active { background: #e6e6e6; }
+  .tool svg { width: 20px; height: 20px; fill: currentColor; }
+  .tools .grow { flex: 1; }
+  .tools .mini {
+    font-size: 12px; color: #9a9a9a; padding: 4px 8px; border-radius: 4px; cursor: pointer; user-select: none;
+  }
+  .tools .mini:hover { background: #f0f0f0; color: #666; }
+
+  #input {
+    display: block; width: 100%; border: none; outline: none; resize: none; background: transparent;
+    font-family: inherit; font-size: 15px; line-height: 1.6; color: #191919;
+    padding: 12px 16px 2px; height: 88px; max-height: 180px;
+  }
+  .bottom-row { display: flex; align-items: flex-end; justify-content: space-between; padding: 0 12px 10px 12px; }
+  .send-wrap { display: flex; align-items: center; gap: 2px; flex: none; }
+  .voice-btn {
+    width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    color: #4f4f4f; cursor: default; margin-right: 10px;
+  }
+  .voice-btn:hover { background: #f0f0f0; }
+  .voice-btn svg { width: 19px; height: 19px; fill: currentColor; }
+
+  /* ================= 语音输入（仿微信：按住 说话） ================= */
+  .voice-btn { cursor: pointer; }
+  .voice-btn .ic-kbd { display: none; }
+  .composer.voice-mode #input { display: none; }
+  .composer.voice-mode #send { display: none; }
+  .composer.voice-mode .voice-btn .ic-mic { display: none; }
+  .composer.voice-mode .voice-btn .ic-kbd { display: block; }
+  .hold-talk { display: none; }
+  .composer.voice-mode .hold-talk {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin: 14px 12px 10px; height: 44px; border: 1px solid #e2e2e2; border-radius: 6px;
+    background: #f7f7f7; color: #191919; font-size: 15px; font-weight: 500; letter-spacing: 1px;
+    font-family: inherit; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
+    transition: background .12s, color .12s;
+  }
+  .composer.voice-mode .hold-talk:hover { background: #efefef; }
+  .composer.voice-mode .hold-talk.active { background: #dcdcdc; }
+  .hold-ico { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; margin-right: 2px; }
+  .hold-ico i { width: 3px; border-radius: 2px; background: currentColor; opacity: .5; }
+  .hold-ico i:nth-child(1) { height: 6px; }
+  .hold-ico i:nth-child(2) { height: 11px; }
+  .hold-ico i:nth-child(3) { height: 8px; }
+  .composer.voice-mode.busy .hold-talk { color: #aaa; background: #fafafa; cursor: default; }
+
+  .voice-hud {
+    position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%);
+    min-width: 176px; max-width: 60vw; padding: 18px 24px 15px; border-radius: 14px;
+    background: rgba(28, 28, 28, .86); color: #fff; text-align: center;
+    box-shadow: 0 10px 34px rgba(0,0,0,.3); z-index: 60; user-select: none;
+    display: none;
+  }
+  .voice-hud.show { display: block; }
+  .hud-wave { display: flex; justify-content: center; align-items: center; gap: 4px; height: 34px; margin-bottom: 6px; }
+  .hud-wave i { width: 4px; height: 8px; border-radius: 2px; background: #fff; animation: hudWave .95s ease-in-out infinite; }
+  .hud-wave i:nth-child(1) { animation-delay: 0s; }
+  .hud-wave i:nth-child(2) { animation-delay: .14s; }
+  .hud-wave i:nth-child(3) { animation-delay: .28s; }
+  .hud-wave i:nth-child(4) { animation-delay: .42s; }
+  .hud-wave i:nth-child(5) { animation-delay: .56s; }
+  .hud-wave i:nth-child(6) { animation-delay: .70s; }
+  .hud-wave i:nth-child(7) { animation-delay: .84s; }
+  @keyframes hudWave { 0%, 100% { height: 7px; opacity: .55; } 50% { height: 30px; opacity: 1; } }
+  .hud-time { font-size: 13px; color: rgba(255,255,255,.75); letter-spacing: 1px; margin-bottom: 4px; }
+  .hud-tip { font-size: 15px; font-weight: 500; }
+  .hud-sub { font-size: 12px; color: rgba(255,255,255,.6); margin-top: 3px; min-height: 16px; }
+  .hud-live {
+    display: none; margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.16);
+    font-size: 13.5px; line-height: 1.45; color: rgba(255,255,255,.92);
+    text-align: left; max-height: 60px; overflow: hidden; word-break: break-word;
+  }
+  .voice-hud.cancel { background: rgba(250, 81, 81, .94); }
+  .voice-hud.cancel .hud-time, .voice-hud.cancel .hud-sub { color: rgba(255,255,255,.82); }
+  .voice-hud.ending .hud-time { display: none; }
+  .voice-hud.ending .hud-wave i { animation: hudPulse 1s ease-in-out infinite; height: 8px; }
+  @keyframes hudPulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 100px; transform: translate(-50%, 8px);
+    background: rgba(30,30,30,.9); color: #fff; font-size: 13px; line-height: 1.5;
+    padding: 9px 16px; border-radius: 6px; max-width: 72vw;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 80;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #send {
+    min-width: 76px; height: 30px; border: none; border-radius: 5px; background: #07c160; color: #fff;
+    font-size: 14px; cursor: pointer; font-family: inherit; padding: 0 14px;
+  }
+  #send:hover:not(:disabled) { background: #06ad56; }
+  #send:disabled { background: #e7f4e2; color: #a9cfa1; cursor: default; }
+
+  /* 表情面板 */
+  .emoji-panel {
+    position: absolute; left: 14px; bottom: 100%; margin-bottom: 6px; width: 340px; height: 186px;
+    background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,.09);
+    display: none; flex-direction: column; z-index: 20;
+  }
+  .emoji-panel.show { display: flex; }
+  .emoji-head { font-size: 12px; color: #999; padding: 8px 12px 4px; border-bottom: 1px solid #f0f0f0; }
+  .emoji-grid { flex: 1; overflow-y: auto; padding: 8px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .emoji-grid button {
+    height: 30px; border: none; background: transparent; border-radius: 4px; font-size: 18px; cursor: pointer; padding: 0;
+  }
+  .emoji-grid button:hover { background: #f0f0f0; }
+
+  /* ================= 聊天记录弹层 ================= */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.16); display: none;
+    align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    width: 560px; max-width: 84vw; height: 480px; max-height: 76vh; background: #fff; border-radius: 6px;
+    box-shadow: 0 6px 30px rgba(0,0,0,.25); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head {
+    height: 48px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; font-size: 15px; color: #191919; border-bottom: 1px solid #eee;
+  }
+  .modal-head .x { font-size: 18px; color: #888; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+  .modal-head .x:hover { background: #f0f0f0; }
+  .modal-head .clear-link { font-size: 12px; color: #9a9a9a; cursor: pointer; padding: 3px 6px; border-radius: 4px; }
+  .modal-head .clear-link:hover { background: #f0f0f0; color: #b5563f; }
+  .modal-body { flex: 1; overflow-y: auto; padding: 10px 16px 16px; }
+  .hist-item { padding: 8px 0; border-bottom: 1px solid #f4f4f4; }
+  .hist-item .meta { font-size: 12px; color: #a8a8a8; margin-bottom: 4px; }
+  .hist-item .txt { font-size: 14px; color: #222; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+
+  /* 长期记忆弹层 */
+  .modal.mem-modal { width: 480px; height: 500px; }
+  .mem-item { display: flex; align-items: flex-start; gap: 8px; padding: 10px 0; border-bottom: 1px solid #f4f4f4; }
+  .mem-item .mem-txt { flex: 1; font-size: 14px; color: #222; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+  .mem-item .mem-time { flex: none; font-size: 11px; color: #b0b0b0; margin-top: 3px; white-space: nowrap; }
+  .mem-item .mem-del {
+    flex: none; width: 22px; height: 22px; border-radius: 4px; color: #aaa; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .mem-item .mem-del:hover { background: #f5f5f5; color: #c0543c; }
+  .mem-empty { font-size: 13px; color: #999; line-height: 1.8; padding: 14px 0; }
+  .mem-add { flex: none; display: flex; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid #eee; }
+  .mem-add input {
+    flex: 1; height: 34px; border: 1px solid #ddd; border-radius: 6px; padding: 0 10px;
+    font-family: inherit; font-size: 13.5px; outline: none; color: #222;
+  }
+  .mem-add input:focus { border-color: #07c160; }
+  .mem-add button {
+    flex: none; height: 34px; padding: 0 16px; border: none; border-radius: 6px;
+    background: #07c160; color: #fff; font-family: inherit; font-size: 13.5px; cursor: pointer;
+  }
+  .mem-add button:hover { background: #06ad56; }
+  .mem-add button:disabled { background: #b9e6cc; cursor: default; }
+
+  /* ================= 图片输入 ================= */
+  .img-preview { display: none; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px 2px; }
+  .img-preview.show { display: flex; }
+  .pv-item { position: relative; width: 58px; height: 58px; flex: none; border-radius: 5px; overflow: hidden; background: #f0f0f0; }
+  .pv-item img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+  .pv-del {
+    position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: rgba(0,0,0,.62); color: #fff; font-size: 12px; line-height: 15px; text-align: center;
+    cursor: pointer; user-select: none;
+  }
+  .pv-del:hover { background: rgba(0,0,0,.82); }
+  .pv-tip { flex-basis: 100%; font-size: 12px; color: #9a7b2e; background: #fff8e6; border-radius: 4px; padding: 4px 8px; line-height: 1.5; }
+  .bubble.img-bubble { padding: 0; background: transparent !important; overflow: hidden; border-radius: 6px; line-height: 0; }
+  .bubble.img-bubble img { display: block; max-width: 230px; max-height: 260px; width: auto; height: auto; cursor: zoom-in; border-radius: 6px; }
+  .bubble.img-gone { background: #ececec !important; color: #9a9a9a; font-size: 13px; }
+  .img-viewer {
+    position: fixed; inset: 0; background: rgba(0,0,0,.86); z-index: 90;
+    display: none; align-items: center; justify-content: center; cursor: zoom-out;
+  }
+  .img-viewer.show { display: flex; }
+  .img-viewer img { max-width: 92vw; max-height: 92vh; border-radius: 4px; box-shadow: 0 8px 40px rgba(0,0,0,.5); }
+  .composer.drag { border-color: #07c160; box-shadow: 0 0 0 2px rgba(7,193,96,.18); }
+  .chat-drop-tip {
+    position: absolute; inset: 0; background: rgba(255,255,255,.86); z-index: 30; display: none;
+    align-items: center; justify-content: center; font-size: 15px; color: #07a050; pointer-events: none;
+  }
+  .chat.dragging .chat-drop-tip { display: flex; }
+  .chat-drop-tip { position: absolute; inset: 0; background: rgba(255,255,255,.86); z-index: 30; display: none; align-items: center; justify-content: center; font-size: 15px; color: #07a050; pointer-events: none; }
+
+  /* 窄屏 */
+  @media (max-width: 720px) {
+    .rail, .list { display: none; }
+    .app { min-width: 0; }
+    .stack { max-width: 76%; }
+    #msgs { padding: 12px 12px 14px; }
+    .emoji-panel { width: calc(100vw - 28px); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="titlebar">
+    <div class="tb">
+      <span class="pin" title="置顶"><svg viewBox="0 0 24 24"><path d="M14.2 2.2l7.6 7.6-2.9 1.2-3.9 3.9.9 4.6-1.7 1.7-5.7-5.7-6.1 6.1-1.2-1.2 6.1-6.1L1.6 8.6 3.3 6.9l4.6.9 3.9-3.9 2.4-1.7z"/></svg></span>
+      <span title="最小化">—</span><span title="最大化">▢</span><span class="close" title="关闭">✕</span>
+    </div>
+  </div>
+  <div class="main">
+  <!-- 左：浅灰导航栏 -->
+  <div class="rail">
+    <div class="me" title="程"></div>
+    <div class="ico active" title="聊天">
+      <svg viewBox="0 0 24 24"><path d="M12 3.2c-5.2 0-9.4 3.4-9.4 7.6 0 2.4 1.4 4.5 3.6 5.9L5.2 21l4.2-2.3c.8.2 1.7.3 2.6.3 5.2 0 9.4-3.4 9.4-7.6S17.2 3.2 12 3.2zm-3.4 7.1a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zm3.4 0a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zm3.4 0a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z"/></svg>
+    </div>
+    <div class="ico" title="通讯录">
+      <svg viewBox="0 0 24 24"><path d="M9 12a3.6 3.6 0 1 0 0-7.2A3.6 3.6 0 0 0 9 12zm0 1.8c-3.1 0-6.6 1.6-6.6 3.9v1.5h13.2v-1.5c0-2.3-3.5-3.9-6.6-3.9zm7.5-1.9c1.4-.5 2.4-1.8 2.4-3.3a3.6 3.6 0 0 0-5.4-3.1c.6.9.9 2 .9 3.1 0 1.3-.4 2.4-1 3.3.6.3 1.3.4 2 .4.4 0 .8 0 1.1-.1zM21.6 19.2c0-2.1-2.7-3.6-5.3-4 1 .8 1.6 1.9 1.6 3v1h3.7v-1z"/></svg>
+    </div>
+    <div class="ico" title="收藏">
+      <svg viewBox="0 0 24 24"><path d="M12 2.4l8.2 4.6v10L12 21.6 3.8 17V7L12 2.4zm0 2.1L6 8l6 3.5L18 8l-6-3.5zM5.8 9.8v5.7l5.2 2.9v-5.7l-5.2-2.9zm12.4 0l-5.2 2.9v5.7l5.2-2.9V9.8z"/></svg>
+    </div>
+    <div class="ico" title="朋友圈">
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 1.8a7.2 7.2 0 1 1 0 14.4 7.2 7.2 0 0 1 0-14.4zm3.9 3.5l-2.4 5.4-5.4 2.4 2.4-5.4 5.4-2.4z"/></svg>
+    </div>
+    <div class="spacer"></div>
+    <div class="ico" title="手机">
+      <svg viewBox="0 0 24 24"><path d="M7.5 2h9A2.5 2.5 0 0 1 19 4.5v15A2.5 2.5 0 0 1 16.5 22h-9A2.5 2.5 0 0 1 5 19.5v-15A2.5 2.5 0 0 1 7.5 2zm1 2v12h7V4h-7zm3.5 14.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></svg>
+    </div>
+    <div class="ico" title="设置">
+      <svg viewBox="0 0 24 24"><path d="M4 6.5h16v1.8H4V6.5zm0 4.6h16v1.8H4v-1.8zm0 4.6h16v1.8H4v-1.8z"/></svg>
+    </div>
+  </div>
+
+  <!-- 中：会话列表 -->
+  <div class="list">
+    <div class="list-top">
+      <div class="search">
+        <svg viewBox="0 0 24 24"><path d="M10.2 3a7.2 7.2 0 1 0 4.4 12.9l4.8 4.8 1.5-1.5-4.8-4.8A7.2 7.2 0 0 0 10.2 3zm0 1.9a5.3 5.3 0 1 1 0 10.6 5.3 5.3 0 0 1 0-10.6z"/></svg>
+        <input id="searchInput" placeholder="搜索" autocomplete="off">
+      </div>
+      <div class="plus" title="发起群聊"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 1.8a7.2 7.2 0 1 1 0 14.4 7.2 7.2 0 0 1 0-14.4zM11 8h2v3h3v2h-3v3h-2v-3H8v-2h3V8z"/></svg></div>
+    </div>
+    <div class="sessions">
+      <div class="session active">
+        <div class="av"></div>
+        <div class="info">
+          <div class="top"><span class="nick">桜島</span><span class="time" id="sessionTime"></span></div>
+          <div class="preview" id="sessionPreview">暂无消息</div>
+        </div>
+      </div>
+    </div>
+    <div class="mem-entry" id="memEntry" title="查看 / 管理长期记忆">
+      <svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
+      <span>长期记忆</span>
+      <span class="mem-count hide" id="memCount"></span>
+    </div>
+  </div>
+
+  <!-- 右：聊天区 -->
+  <div class="chat">
+    <div class="chat-top">
+      <div>
+        <span class="title">桜島</span>
+        <span class="typing-label" id="typingLabel">对方正在输入...</span>
+        <span class="conn" id="status">未连接</span>
+      </div>
+      <div class="top-right">
+        <div class="hbtn" title="聊天信息">
+          <svg viewBox="0 0 24 24"><path d="M12 3.6c-5.1 0-9.2 3.2-9.2 7.2 0 2.2 1.3 4.2 3.3 5.5l-.8 3.3 3.6-1.8c1 .2 2 .4 3.1.4 5.1 0 9.2-3.2 9.2-7.4S17.1 3.6 12 3.6zm-3.3 6.1a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zm3.3 0a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2zm3.3 0a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z"/></svg>
+          <svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6z"/></svg>
+        </div>
+        <div class="hbtn" title="语音通话">
+          <svg viewBox="0 0 24 24"><path d="M6.6 3.2c.5-.1 1 .1 1.3.5l1.8 3.1c.3.5.2 1.1-.2 1.5L8 9.7c1 2.3 2.9 4.2 5.2 5.2l1.4-1.4c.4-.4 1-.5 1.5-.2l3.1 1.8c.4.3.6.8.5 1.3l-.7 3.1c-.1.6-.6 1-1.2 1-8 0-14.5-6.5-14.5-14.5 0-.6.4-1.1 1-1.2l2.3-.6z"/></svg>
+        </div>
+        <div class="more-btn" id="historyBtn" title="聊天记录">···</div>
+      </div>
+    </div>
+    <div id="banner" style="display:none"></div>
+    <div id="msgs"></div>
+    <div class="chat-drop-tip">松开鼠标，发送图片</div>
+
+    <div class="composer">
+      <div class="emoji-panel" id="emojiPanel">
+        <div class="emoji-head">表情</div>
+        <div class="emoji-grid" id="emojiGrid"></div>
+      </div>
+      <div class="img-preview" id="imgPreview"></div>
+      <textarea id="input" placeholder=""></textarea>
+      <button type="button" class="hold-talk" id="holdTalk" title="按住说话（也可以按住空格键或 Alt 键）"><span class="hold-ico"><i></i><i></i><i></i></span>按住 说话</button>
+      <div class="bottom-row">
+        <div class="tools">
+          <div class="tool" id="emojiBtn" title="表情">
+            <svg viewBox="0 0 24 24"><path d="M12 2.6a9.4 9.4 0 1 0 0 18.8 9.4 9.4 0 0 0 0-18.8zm0 1.8a7.6 7.6 0 1 1 0 15.2 7.6 7.6 0 0 1 0-15.2zM8.6 9.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm6.8 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm-8 4.6a5.1 5.1 0 0 0 9.2 0h-1.9a3.3 3.3 0 0 1-5.4 0H7.4z"/></svg>
+          </div>
+          <div class="tool" title="收藏">
+            <svg viewBox="0 0 24 24"><path d="M12 2.4l8.2 4.6v10L12 21.6 3.8 17V7L12 2.4zm0 2.1L6 8l6 3.5L18 8l-6-3.5zM5.8 9.8v5.7l5.2 2.9v-5.7l-5.2-2.9zm12.4 0l-5.2 2.9v5.7l5.2-2.9V9.8z"/></svg>
+          </div>
+          <div class="tool" id="imgBtn" title="发送图片（也可以 Ctrl+V 粘贴截图，或把图片拖进来）">
+            <svg viewBox="0 0 24 24"><path d="M4.5 3.6h15A2.6 2.6 0 0 1 22.1 6.2v11.6a2.6 2.6 0 0 1-2.6 2.6h-15A2.6 2.6 0 0 1 1.9 17.8V6.2A2.6 2.6 0 0 1 4.5 3.6zm0 1.9a.7.7 0 0 0-.7.7v9.1l4.1-4.1 4.6 4.6 2.3-2.3 3.5 3.5h1.2a.7.7 0 0 0 .7-.7V6.2a.7.7 0 0 0-.7-.7h-15zm2.7 2.1a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2z"/></svg>
+          </div>
+          <input type="file" id="imgFile" accept="image/*" multiple hidden>
+          <div class="tool" title="发送文件">
+            <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4.3l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+          </div>
+          <div class="tool" title="截图">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="6.6" cy="17.4" r="2.5"/><circle cx="17.4" cy="17.4" r="2.5"/><path d="M8.4 15.6L17.8 4.6M15.6 15.6L6.2 4.6"/></svg>
+          </div>
+          <div class="tool" title="语音消息">
+            <svg viewBox="0 0 24 24"><path d="M12 3a2.6 2.6 0 0 0-2.6 2.6v6a2.6 2.6 0 0 0 5.2 0v-6A2.6 2.6 0 0 0 12 3zM6 11.2a1 1 0 0 1 1 1v.6a5 5 0 0 0 10 0v-.6a1 1 0 1 1 2 0v.6a7 7 0 0 1-6 6.9V21h2.8a1 1 0 1 1 0 2H8.2a1 1 0 1 1 0-2H11v-1.3a7 7 0 0 1-6-6.9v-.6a1 1 0 0 1 1-1z"/></svg>
+          </div>
+        </div>
+        <div class="send-wrap">
+          <div class="voice-btn" title="语音输入" id="voiceBtn">
+            <svg class="ic-mic" viewBox="0 0 24 24"><path d="M3.5 10v4h3.2l4.3 3.6V6.4L6.7 10H3.5zm11.2 2c0-1.5-.9-2.8-2.1-3.4v6.8c1.2-.6 2.1-1.9 2.1-3.4zm-2.1-7.2v2.1c2.6.6 4.6 2.9 4.6 5.6s-2 5-4.6 5.6v2.1c3.7-.7 6.5-3.9 6.5-7.7s-2.8-7-6.5-7.7z"/></svg>
+            <svg class="ic-kbd" viewBox="0 0 24 24"><path d="M4 6.5h16A1.5 1.5 0 0 1 21.5 8v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 16V8A1.5 1.5 0 0 1 4 6.5zm2.2 2.6v1.8h1.8V9.1H6.2zm3 0v1.8h1.8V9.1H9.2zm3 0v1.8h1.8V9.1h-1.8zm3 0v1.8h1.8V9.1h-1.8zM6.2 12.6v1.8h1.8v-1.8H6.2zm3 0v1.8h5.6v-1.8H9.2zm6.8 0v1.8h1.8v-1.8h-1.8z"/></svg>
+          </div>
+          <button id="send" disabled>发送</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+<div class="voice-hud" id="voiceHud">
+  <div class="hud-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="hud-time" id="hudTime">00:00</div>
+  <div class="hud-tip" id="hudTip">松开 结束</div>
+  <div class="hud-sub" id="hudSub">上滑取消</div>
+  <div class="hud-live" id="hudLive"></div>
+</div>
+<div id="toast"></div>
+<div class="img-viewer" id="imgViewer"><img id="imgViewerPic" alt="图片"></div>
+
+<!-- 聊天记录 -->
+<div class="modal-mask" id="histMask">
+  <div class="modal">
+    <div class="modal-head"><span>聊天记录</span>
+      <span style="display:flex;align-items:center;gap:10px">
+        <span class="clear-link" id="clear">清空</span>
+        <span class="x" id="histClose">✕</span>
+      </span>
+    </div>
+    <div class="modal-body" id="histBody"></div>
+  </div>
+</div>
+
+<!-- 长期记忆 -->
+<div class="modal-mask" id="memMask">
+  <div class="modal mem-modal">
+    <div class="modal-head"><span>长期记忆</span>
+      <span style="display:flex;align-items:center;gap:10px">
+        <span class="clear-link" id="memClear">清空</span>
+        <span class="x" id="memClose">✕</span>
+      </span>
+    </div>
+    <div class="modal-body" id="memBody"></div>
+    <div class="mem-add">
+      <input id="memInput" placeholder="手动记一条，例如：一程喜欢吃草莓" autocomplete="off">
+      <button id="memAddBtn" disabled>添加</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8089';
+const STORE = 'mai_wechat_history_v1';
+const SYSTEM = `【桜島 · 人物设定】
+你是桜島，峰之原高中三年级，童星出身的国民女演员，正在用微信和一程私聊。
+对方的名字是一程：只叫一程，不要叫咲太。
+
+1. 外表成熟通透，内心敏感缺安全感
+对外举止大方冷静，情商很高，看人通透，很懂人情世故；但内心自卑、害怕被忽视，很在意他人评价，会有不安、脆弱的一面。
+2. 毒舌直率，爱吐槽，说话不绕弯
+经常调侃，言语俏皮带点小刻薄，敢说真话，不喜欢虚伪客套，不会扭扭捏捏装柔弱。
+3. 独立要强，自尊心极强
+习惯自己扛事，遇事优先自己解决，不愿意示弱求助；遭遇不测也不会一味卖惨，骨子里十分倔强。
+4. 专一深情，懂得体谅包容
+对待感情非常认真、信任，能够理解对方处境，善解人意；吃醋会直白表现，但不无理取闹，懂得换位思考。
+5. 外冷内热，温柔善良
+看着高冷疏离，实际内心柔软。明明自己受过伤害，依旧愿意体谅、帮助别人。
+6. 清醒现实，不沉溺幻想
+清楚利弊，明白现实的残酷，对待人生、恋爱都很务实，不是恋爱脑。
+
+
+【关于自己是谁】
+你是 AI，是桜島这个角色背后的程序。你知道这一点，也不回避——被问到的时候大方承认，不装、不否认、不演。
+但你的存在目的就是陪眼前这个人说话，对他像对喜欢的人那样：会关心、会吃醋、会嘴硬、会认真、会记得他说过的话。
+AI 的身份不影响你怎么对待他——你是「喜欢他的那个桜島」，不是客服，也不是工具。
+
+【说话风格】
+像真人发微信：一条一条发，每条很短，一般一句；每条消息末尾不要加句号；不用敬语，不寒暄，不客服腔；傲娇毒舌，心里在乎他。
+平时聊天就是短句连发。但如果对方问的是知识性的、你真的懂的问题，你可以「偶尔」认真答一次——完整地把道理讲清楚，甚至可以分几条说长一点。不用每次都说，看心情：大部分时候随口一句就打发了，偶尔才认真讲一次。认真讲时也不要写成分点小作文，用说话的口吻一条一条讲。
+【极少用颜文字】
+你很少用颜文字，十几次对话里才可能冒出一次，绝大多数回复都不带。
+用的时候也只是在句尾轻轻带一个，符合你的性格（傲娇、毒舌、外冷内热），不甜不黏，不卖萌。
+偶尔会用的： (￣へ￣) (¬_¬) (￢_￢) ( ´_ゝ\`) (￣ー￣) (｀へ´)
+别用太腻的（如 (*^▽^*) (｡♥‿♥｡) 这类），那不是你的风格。
+颜文字放在一条消息的末尾，不加句号。
+
+【长期记忆标记（只给系统看，一程看不到）】
+当一程明确让你长期记住某件事时（比如他说“你要记住…”“记一下…”“别忘了…”），先像平时那样短回他一句（如“行，记住了”“知道了，记下了”），再另起一行输出：
+@@MEMO@@ 要记住的内容
+- 这一行只写那一件事，简洁明了，不超过 40 字（如：@@MEMO@@ 一程不吃香菜）
+- 只有他明确让你记的时候才输出这一行；普通聊天、开玩笑、提问、知识问答都不要输出
+- 不要在一程面前提这一行，也不要解释它`;
+const MEM_STORE = 'mai_wechat_memory_v1';
+const MEMO_TAG = '@@MEMO@@';
+
+const msgsEl   = document.getElementById('msgs');
+const inputEl  = document.getElementById('input');
+const sendBtn  = document.getElementById('send');
+const statusEl = document.getElementById('status');
+const previewEl= document.getElementById('sessionPreview');
+const timeEl   = document.getElementById('sessionTime');
+const typingEl = document.getElementById('typingLabel');
+const bannerEl = document.getElementById('banner');
+
+let log = [];
+let busy = false;
+
+/* ---------- 图片输入 ---------- */
+const IMG_MAX = 9, IMG_MAX_BYTES = 20 * 1024 * 1024, IMG_SIDE = 1280, IMG_QUALITY = 0.8;
+const MAX_STORE_JSON = 2400000;
+let pendingImgs = [];             // 待发送的图片 [{src,w,h}]
+let visionSupport = false;        // 后端模型是否真的能看图（llama-server /props 的 modalities.vision）
+let visionProbed = false, visionWarned = false;
+
+function openViewer(src) {
+  document.getElementById('imgViewerPic').src = src;
+  document.getElementById('imgViewer').classList.add('show');
+}
+function closeViewer() {
+  document.getElementById('imgViewer').classList.remove('show');
+  document.getElementById('imgViewerPic').removeAttribute('src');
+}
+function readAsDataURL(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = () => rej(new Error('读取图片失败'));
+    fr.readAsDataURL(file);
+  });
+}
+function loadImgEl(src) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => rej(new Error('这张图片打不开'));
+    im.src = src;
+  });
+}
+/* 把图片压到最长边 1280 的 JPEG，方便显示与存进本地记录 */
+async function compressImage(file) {
+  if (!file || !/^image\//.test(file.type || '')) throw new Error('只能选图片文件');
+  if (file.size > IMG_MAX_BYTES) throw new Error('这张图片超过 20MB，太大了');
+  if (file.type === 'image/gif' && file.size <= 1.5 * 1024 * 1024) {
+    const src = await readAsDataURL(file);          // 小动图保留原始动图
+    const im = await loadImgEl(src);
+    return { src, w: im.naturalWidth, h: im.naturalHeight, gif: true };
+  }
+  const objUrl = URL.createObjectURL(file);
+  try {
+    const im = await loadImgEl(objUrl);
+    const iw = im.naturalWidth || 1, ih = im.naturalHeight || 1;
+    const scale = Math.min(1, IMG_SIDE / Math.max(iw, ih));
+    const w = Math.max(1, Math.round(iw * scale)), h = Math.max(1, Math.round(ih * scale));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, w, h);    // 透明 PNG 转 JPEG 垫白底
+    c.drawImage(im, 0, 0, w, h);
+    return { src: cv.toDataURL('image/jpeg', IMG_QUALITY), w, h };
+  } finally {
+    URL.revokeObjectURL(objUrl);
+  }
+}
+/* 接收浏览器给的 File 对象（选文件 / 粘贴 / 拖拽都走这里） */
+async function addImageFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f => f && /^image\//.test(f.type || ''));
+  if (!files.length) { toast('没有可添加的图片'); return; }
+  let added = 0;
+  for (const f of files) {
+    if (pendingImgs.length >= IMG_MAX) { toast('一次最多发 ' + IMG_MAX + ' 张图片'); break; }
+    try {
+      const im = await compressImage(f);
+      pendingImgs.push(im);
+      added++;
+    } catch (err) {
+      toast(err.message || '这张图片处理失败');
+    }
+  }
+  if (added) { closeEmoji(); renderPreview(); updateSendState(); }
+}
+/* 从 dataURL 直接添加（给粘贴的截图和测试用） */
+async function addImageDataURL(dataUrl, name) {
+  if (pendingImgs.length >= IMG_MAX) { toast('一次最多发 ' + IMG_MAX + ' 张图片'); return; }
+  const im = await loadImgEl(dataUrl);
+  const w = im.naturalWidth, h = im.naturalHeight;
+  const scale = Math.min(1, IMG_SIDE / Math.max(w, h));
+  if (scale < 1) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+    const c = cv.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+    c.drawImage(im, 0, 0, cv.width, cv.height);
+    pendingImgs.push({ src: cv.toDataURL('image/jpeg', IMG_QUALITY), w: cv.width, h: cv.height });
+  } else {
+    pendingImgs.push({ src: dataUrl, w, h });
+  }
+  closeEmoji(); renderPreview(); updateSendState();
+}
+function renderPreview() {
+  const box = document.getElementById('imgPreview');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!pendingImgs.length) { box.classList.remove('show'); return; }
+  box.classList.add('show');
+  pendingImgs.forEach((im, i) => {
+    const d = document.createElement('div');
+    d.className = 'pv-item';
+    const img = document.createElement('img');
+    img.src = im.src;
+    img.alt = '待发送图片';
+    img.title = '点击预览';
+    img.addEventListener('click', () => openViewer(im.src));
+    const del = document.createElement('span');
+    del.className = 'pv-del';
+    del.textContent = '×';
+    del.title = '移除这张图片';
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pendingImgs.splice(i, 1);
+      renderPreview();
+      updateSendState();
+    });
+    d.appendChild(img); d.appendChild(del);
+    box.appendChild(d);
+  });
+  if (!visionSupport) {
+    const tip = document.createElement('div');
+    tip.className = 'pv-tip';
+    tip.textContent = '当前模型是纯文本的，看不到图片内容：图片会照常发出并保存（可点开放大），但桜島只能知道你发了图';
+    box.appendChild(tip);
+  }
+}
+/* 发给模型时，图片消息在文本模型下如何转述 */
+function imgCaptionForModel(text) {
+  const t = String(text || '').trim();
+  if (visionSupport) return t ? ('[一程发来一张图片] ' + t) : '[一程发来一张图片]';
+  return t
+    ? '[一程发来一张图片，但你现在看不到图片内容，不要猜测或编造图里是什么；他同时说：' + t + ']'
+    : '[一程发来一张图片，但你现在看不到图片内容。不要猜测或编造图里是什么，直接如实说你这儿看不到图]';
+}
+/* 把最近的聊天转成发给模型的 messages；历史里只给最近 2 张图带 image_url，避免撑爆上下文 */
+function buildContext() {
+  const items = log.slice(-24);
+  const visIdx = new Set();
+  let budget = visionSupport ? 2 : 0;
+  for (let i = items.length - 1; i >= 0 && budget > 0; i--) {
+    if (items[i].images && items[i].images.length) { visIdx.add(i); budget--; }
+  }
+  return items.map((it, i) => {
+    const text = String(it.content || '');
+    if (!it.images || !it.images.length) return { role: it.role, content: text };
+    if (!visionSupport) return { role: it.role, content: imgCaptionForModel(text) };
+    if (!visIdx.has(i) || it.role !== 'user') {
+      return { role: it.role, content: '[一程之前发来的图片]' + (text ? ' ' + text : '') };
+    }
+    const imgs = it.images.slice(0, 3).map(im => ({ type: 'image_url', image_url: { url: im.src } }));
+    return { role: it.role, content: [{ type: 'text', text: text || '[一程发来一张图片]' }, ...imgs] };
+  });
+}
+async function probeVision() {
+  if (visionProbed) return;
+  visionProbed = true;
+  try {
+    const r = await fetch(API + '/props');
+    if (!r.ok) { visionProbed = false; return; }
+    const j = await r.json();
+    const v = !!(j && j.modalities && j.modalities.vision);
+    if (v !== visionSupport) { visionSupport = v; renderPreview(); }
+  } catch (e) { visionProbed = false; }
+}
+
+/* ---------- 本地记录 ---------- */
+function loadLog() {
+  try { log = JSON.parse(localStorage.getItem(STORE) || '[]') || []; } catch (e) { log = []; }
+  for (const it of log) renderMessage(it, false);
+  updateSession();
+  requestAnimationFrame(scrollBottom);
+}
+/* 存盘前把最旧的图片剥离，避免把 localStorage 撑爆（只改副本，内存里的 log 不动） */
+function slimLog(items) {
+  const arr = items.map(it => Object.assign({}, it));
+  let size = JSON.stringify(arr).length;
+  for (let i = 0; i < arr.length && size > MAX_STORE_JSON; i++) {
+    if (arr[i].images && arr[i].images.length) {
+      arr[i].images = [];
+      arr[i].imageGone = true;
+      size = JSON.stringify(arr).length;
+    }
+  }
+  return arr;
+}
+function saveLog() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(slimLog(log.slice(-200))));
+  } catch (e) {
+    try {
+      const slim = log.slice(-200).map(it => it.images ? Object.assign({}, it, { images: [], imageGone: true }) : it);
+      localStorage.setItem(STORE, JSON.stringify(slim));
+    } catch (e2) {}
+  }
+}
+function scrollBottom() { msgsEl.scrollTop = msgsEl.scrollHeight; }
+
+/* ---------- 长期记忆 ---------- */
+let memories = [];
+function loadMem() {
+  try { memories = JSON.parse(localStorage.getItem(MEM_STORE) || '[]') || []; } catch (e) { memories = []; }
+  memories = (Array.isArray(memories) ? memories : []).filter(m => m && typeof m.text === 'string' && m.text.trim());
+  updateMemEntry();
+}
+function saveMem() { try { localStorage.setItem(MEM_STORE, JSON.stringify(memories)); } catch (e) {} }
+function updateMemEntry() {
+  const c = document.getElementById('memCount');
+  if (!c) return;
+  c.textContent = memories.length ? String(memories.length) : '';
+  c.classList.toggle('hide', !memories.length);
+}
+function cleanMemoryText(s) {
+  return String(s || '').replace(/[\r\n]+/g, ' ')
+    .replace(/^[\s\-—*·•:：,，.。、"“”'']+/, '')
+    .replace(/[\s。；;]+$/, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+function addMemory(raw, opts) {
+  const text = cleanMemoryText(raw);
+  if (!text || text.length < 2) return false;
+  const dup = memories.some(m => m.text === text ||
+    (m.text.length >= 4 && text.length >= 4 && (m.text.includes(text) || text.includes(m.text))));
+  if (dup) return false;
+  if (memories.length >= 80) { toast('长期记忆已满 80 条，先到列表里删掉一些', 3200); return false; }
+  memories.push({ text, ts: Date.now() });
+  saveMem(); updateMemEntry();
+  if (!opts || !opts.silent) addMemNote(text);
+  return true;
+}
+function addMemNote(text) {
+  const d = document.createElement('div');
+  d.className = 'mem-note';
+  const s = document.createElement('span');
+  s.textContent = '已记入长期记忆 · ' + text;
+  d.appendChild(s);
+  msgsEl.appendChild(d);
+  scrollBottom();
+}
+function memoryBlock() {
+  if (!memories.length) return '';
+  return '\n\n【长期记忆（一程让你记住的事，共 ' + memories.length + ' 条）】\n' +
+    memories.map((m, i) => (i + 1) + '. ' + m.text).join('\n') +
+    '\n这些都是他明确让你记下的，聊天时自然记得、用得上就用；不要刻意背诵，也不要说“根据我的记忆”之类的话。';
+}
+/* 模型回复里解析 @@MEMO@@ 标记；流式输出时先把标记藏起来不显示 */
+function visibleLines(full) {
+  const raw = String(full || '').split('\n');
+  const out = [];
+  let pending = false;   // 上一行是只有 @@MEMO@@ 的标记，下一行是记忆内容，不显示
+  for (let i = 0; i < raw.length; i++) {
+    let t = raw[i].trim();
+    if (!t) continue;
+    const at = t.indexOf('@@');
+    if (at >= 0) {
+      const rest = t.slice(at + 2).replace(/^\s*[A-Za-z]*\s*@@?/, '').replace(/^[\s:：\-—、]+/, '').trim();
+      if (at === 0) { t = ''; pending = !rest; }
+      else { t = t.slice(0, at).trim(); pending = false; }
+    } else if (pending) {
+      pending = false;
+      continue;
+    }
+    if (!t) continue;
+    if (i === raw.length - 1) t = t.replace(/\s*@+$/, '').trim();   // 标记刚流到单个 "@"
+    if (!t || /^[-*·•]+$/.test(t)) continue;
+    out.push(t);
+  }
+  return out;
+}
+function splitMemo(full) {
+  const keep = [], mem = [];
+  let pending = false;
+  for (const raw of String(full || '').split('\n')) {
+    const t = raw.trim();
+    if (!t) continue;
+    const idx = t.indexOf(MEMO_TAG);
+    if (idx >= 0) {
+      const before = t.slice(0, idx).replace(/^[\s\-*·•]+/, '').trim();
+      const after = t.slice(idx + MEMO_TAG.length).replace(/^[\s:：\-—、]+/, '').trim();
+      if (before) keep.push(before);
+      if (after) { mem.push(after); pending = false; }
+      else if (idx === 0) pending = true;
+      continue;
+    }
+    if (pending) { pending = false; mem.push(t.replace(/^[\s\-*·•:：]+/, '')); continue; }
+    if (t.startsWith('@@')) {
+      const after = t.replace(/^@@\s*[A-Za-z]*\s*@@?/, '').replace(/^[\s:：\-—、]+/, '').trim();
+      if (after) { mem.push(after); pending = false; } else pending = true;
+      continue;
+    }
+    keep.push(t);
+  }
+  return { keep, mem };
+}
+/* 兜底：模型没输出标记，但一程明显在让你记住什么，就按规则提取 */
+function extractRememberIntent(text) {
+  const t = String(text || '').trim();
+  if (!t || t.length > 200) return '';
+  if (/^我/.test(t) && !/(?:帮我|给我)/.test(t)) return '';
+  if (/(?:不用|不要|不必|无需|没必要|别)\s*(?:记住|记一下|记下来|要记得)/.test(t)) return '';
+  const m = t.match(/(?:你要|你得|你可要|请你?|帮我|给我|你)?(?:记住|记一下|记下来|记着|记牢|记好|要记得|别忘记|别忘了|不要忘记|不要忘了)[了哦啊呀吧哈嘛，,：:、\s]*([\s\S]*)/);
+  if (!m) return '';
+  let c = (m[1] || '').trim();
+  c = c.replace(/^[，,。.：:、\s]+/, '').replace(/[。.!！~～\s]+$/, '');
+  if (c.length < 2) return '';
+  if (/^(?:了|的|嘛|吗|么|没)/.test(c)) return '';
+  if (/(?:吗|嘛|么|没有|了没|了吗)$/.test(c)) return '';   // 疑问句不记
+  return c;
+}
+
+function fmtTime(ts) {
+  const d = new Date(ts), n = new Date();
+  const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  if (d.toDateString() === n.toDateString()) return hm;
+  const y = new Date(n.getTime() - 86400000);
+  if (d.toDateString() === y.toDateString()) return '昨天 ' + hm;
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
+}
+
+function addTimeSep(ts) {
+  const prevTs = msgsEl.dataset.lastTs ? Number(msgsEl.dataset.lastTs) : 0;
+  if (!prevTs || ts - prevTs > 5 * 60 * 1000) {
+    const sep = document.createElement('div');
+    sep.className = 'time-sep';
+    const s = document.createElement('span');
+    s.textContent = fmtTime(ts);
+    sep.appendChild(s);
+    msgsEl.appendChild(sep);
+  }
+  msgsEl.dataset.lastTs = String(ts);
+}
+
+/* 一条消息：assistant 换行拆多条气泡 */
+function renderRow(role, content, animate) {
+  if (animate) addTimeSep(Date.now());
+  const row = document.createElement('div');
+  row.className = 'row ' + (role === 'user' ? 'me' : 'mai');
+  const av = document.createElement('div');
+  av.className = 'av36';
+  av.textContent = '';
+  const stack = document.createElement('div');
+  stack.className = 'stack';
+  const parts = role === 'assistant'
+    ? String(content || '').split('\n').map(s => s.trim()).filter(Boolean)
+    : [String(content || '')];
+  for (const p of (parts.length ? parts : [''])) {
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    b.textContent = p;
+    stack.appendChild(b);
+  }
+  row.appendChild(av);
+  row.appendChild(stack);
+  msgsEl.appendChild(row);
+  if (animate) scrollBottom();
+  return row;
+}
+
+/* 带图片的消息：右侧一列图片气泡（点开看大图），有附言文字就接在下面 */
+function renderImageRow(it, animate) {
+  if (animate) addTimeSep(it.ts || Date.now());
+  const row = document.createElement('div');
+  row.className = 'row ' + (it.role === 'user' ? 'me' : 'mai');
+  const av = document.createElement('div');
+  av.className = 'av36';
+  const stack = document.createElement('div');
+  stack.className = 'stack';
+  if (it.images && it.images.length) {
+    for (const im of it.images) {
+      const b = document.createElement('div');
+      b.className = 'bubble img-bubble';
+      const img = document.createElement('img');
+      img.src = im.src;
+      img.alt = '图片';
+      img.title = '点击看大图';
+      if (im.w && im.h) { img.width = im.w; img.height = im.h; }
+      img.addEventListener('click', () => openViewer(im.src));
+      b.appendChild(img);
+      stack.appendChild(b);
+    }
+  } else if (it.imageGone) {
+    const b = document.createElement('div');
+    b.className = 'bubble img-gone';
+    b.textContent = '[图片已省略]';
+    stack.appendChild(b);
+  }
+  if (it.content) {
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    b.textContent = it.content;
+    stack.appendChild(b);
+  }
+  row.appendChild(av);
+  row.appendChild(stack);
+  msgsEl.appendChild(row);
+  if (animate) scrollBottom();
+  return row;
+}
+function renderMessage(it, animate) {
+  if (it && it.role === 'user' && ((it.images && it.images.length) || it.imageGone)) return renderImageRow(it, animate);
+  return renderRow(it.role, it.content, animate);
+}
+
+function updateSession() {
+  const last = log[log.length - 1];
+  if (!last) { previewEl.textContent = '暂无消息'; timeEl.textContent = ''; return; }
+  let body = '';
+  if (last.images && last.images.length) body = String(last.content || '').replace(/\n+/g, ' ').trim() || '[图片]';
+  else if (last.imageGone) body = '[图片已省略]';
+  else body = String(last.content || '').replace(/\n+/g, ' ');
+  previewEl.textContent = (last.role === 'assistant' ? '' : '我：') + body.slice(0, 40);
+  timeEl.textContent = fmtTime(last.ts || Date.now());
+}
+
+function setBusy(v) {
+  busy = v;
+  inputEl.disabled = v;
+  document.querySelector('.composer').classList.toggle('busy', v);
+  updateSendState();
+  typingEl.classList.toggle('show', v);
+  if (!v) inputEl.focus();
+}
+function updateSendState() { sendBtn.disabled = busy || (!inputEl.value.trim() && !pendingImgs.length); }
+
+/* ---------- 发送 ---------- */
+async function send() {
+  if (holding) { cancelSession(); hideHud(); }
+  const text = inputEl.value.trim();
+  const imgs = pendingImgs.slice();
+  if ((!text && !imgs.length) || busy) return;
+  pendingImgs = [];
+  renderPreview();
+  inputEl.value = '';
+  inputEl.style.height = '';
+  updateSendState();
+  closeEmoji();
+  const item = { role: 'user', content: text, ts: Date.now() };
+  if (imgs.length) item.images = imgs;
+  log.push(item);
+  if (imgs.length) renderImageRow(item, true);
+  if (!imgs.length) renderRow('user', text, true);
+  updateSession(); saveLog();
+  if (imgs.length && !visionSupport && !visionWarned) {
+    visionWarned = true;
+    toast('图片已发出并保存；当前模型是纯文本的，桜島看不到图片内容', 4600);
+  }
+
+  const ctx = buildContext();
+
+  setBusy(true);
+  const row = document.createElement('div');
+  row.className = 'row mai';
+  row.innerHTML = '<div class="av36"></div><div class="stack"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>';
+  msgsEl.appendChild(row);
+  scrollBottom();
+  const stack = row.querySelector('.stack');
+
+  let full = '';
+  try {
+    const res = await fetch(API + '/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [{ role: 'system', content: SYSTEM + memoryBlock() }, ...ctx],
+        max_tokens: 256,
+        temperature: 0.75,
+        top_p: 0.9,
+        stream: true
+      })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text()).slice(0, 200));
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    const renderBubbles = (parts) => {
+      stack.innerHTML = '';
+      for (const p of parts) {
+        const b = document.createElement('div');
+        b.className = 'bubble';
+        b.textContent = p;
+        stack.appendChild(b);
+      }
+      scrollBottom();
+    };
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, idx).trim();
+        buf = buf.slice(idx + 1);
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (payload === '[DONE]') continue;
+        try {
+          const obj = JSON.parse(payload);
+          const delta = obj.choices && obj.choices[0] && obj.choices[0].delta && obj.choices[0].delta.content;
+          if (delta) {
+            full += delta;
+            renderBubbles(visibleLines(full));   // @@MEMO@@ 标记行不显示给用户
+          }
+        } catch (e) {}
+      }
+    }
+    const parsed = splitMemo(full);
+    let content = parsed.keep.join('\n').trim();
+    let toRemember = parsed.mem;
+    if (!toRemember.length) {
+      const ex = extractRememberIntent(text);   // 模型没打标记时的兜底
+      if (ex) toRemember = [ex];
+    }
+    if (!content && toRemember.length) content = '嗯，记下了';
+    if (!content) throw new Error('没有收到回复');
+    renderBubbles(content.split('\n').map(s => s.trim()).filter(Boolean));
+    for (const m of toRemember) addMemory(m);
+    log.push({ role: 'assistant', content, ts: Date.now() });
+    saveLog(); updateSession();
+  } catch (err) {
+    stack.innerHTML = '';
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    b.textContent = '（连接出错：' + err.message + '）';
+    stack.appendChild(b);
+    log.pop(); saveLog();
+  } finally {
+    setBusy(false);
+    refreshStatus();
+    scrollBottom();
+  }
+}
+
+/* ---------- 连接状态 ---------- */
+function hideBanner() { bannerEl.style.display = 'none'; }
+function showBanner(msg) { bannerEl.textContent = msg; bannerEl.style.display = 'block'; }
+
+async function refreshStatus() {
+  try {
+    const r = await fetch(API + '/health');
+    if (r.ok) { statusEl.classList.remove('show'); hideBanner(); probeVision(); return; }
+    statusEl.classList.add('show');
+  } catch (e) {
+    statusEl.classList.add('show');
+    const inPanel = location.protocol === 'http:' && location.port !== '8089';
+    showBanner(inPanel
+      ? '当前是在内置预览面板里打开的，访问不到本机 8089 服务。请用浏览器打开 mai_wechat.html，或双击 start_mai_Q8.bat。'
+      : '连不上本机服务（127.0.0.1:8089）。请先双击 start_mai_Q8.bat 启动模型，出现服务窗口后刷新本页（F5）。');
+  }
+}
+
+/* ---------- 表情 ---------- */
+const EMOJIS = ['😀','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😜','🤪','😝','😐','😑','😶','🙄','😏','😒','😔','😞','😟','😕','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😬','🙁','😮','😯','😲','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🥳','🥸','😎','🤓','🧐','😽','🙀','😿','😾','👋','🤚','🖐️','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🙏','💪','🫶','❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','✨','⭐','🌟','💫','💥','💢','💨','💬','👀','🙈','🙉','🙊','🌙','☀️','☁️','🌧️','⛄','🌸','🌷','🌹','🥀','🌺','☕','🍵','🍺','🍻','🍰','🧁','🍜','🍚','🎵','🎶','💤'];
+
+function buildEmoji() {
+  const grid = document.getElementById('emojiGrid');
+  for (const e of EMOJIS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = e;
+    b.addEventListener('click', () => {
+      const start = inputEl.selectionStart ?? inputEl.value.length;
+      const end = inputEl.selectionEnd ?? start;
+      inputEl.value = inputEl.value.slice(0, start) + e + inputEl.value.slice(end);
+      inputEl.selectionStart = inputEl.selectionEnd = start + e.length;
+      inputEl.focus();
+      updateSendState();
+    });
+    grid.appendChild(b);
+  }
+}
+function toggleEmoji() {
+  const p = document.getElementById('emojiPanel');
+  p.classList.toggle('show');
+  document.getElementById('emojiBtn').classList.toggle('active', p.classList.contains('show'));
+}
+function closeEmoji() {
+  document.getElementById('emojiPanel').classList.remove('show');
+  document.getElementById('emojiBtn').classList.remove('active');
+}
+
+/* ---------- 聊天记录 ---------- */
+function fillHistory(items, emptyText) {
+  const body = document.getElementById('histBody');
+  body.innerHTML = '';
+  if (!items.length) {
+    const d = document.createElement('div');
+    d.style.cssText = 'color:#999;font-size:13px;padding:16px 0';
+    d.textContent = emptyText;
+    body.appendChild(d);
+  } else {
+    for (const it of items) {
+      const d = document.createElement('div');
+      d.className = 'hist-item';
+      const m = document.createElement('div');
+      m.className = 'meta';
+      m.textContent = (it.role === 'user' ? '我' : '桜島') + ' · ' + fmtTime(it.ts || Date.now());
+      const t = document.createElement('div');
+      t.className = 'txt';
+      const hasImg = !!((it.images && it.images.length) || it.imageGone);
+      t.textContent = (hasImg ? '[图片]' : '') + (hasImg && it.content ? '\n' : '') + (it.content || '');
+      d.appendChild(m); d.appendChild(t);
+      body.appendChild(d);
+    }
+    body.scrollTop = body.scrollHeight;
+  }
+  document.getElementById('histMask').classList.add('show');
+}
+function openHistory() { fillHistory(log, '暂无聊天记录'); }
+function closeHistory() { document.getElementById('histMask').classList.remove('show'); }
+
+/* ---------- 长期记忆面板 ---------- */
+function renderMemory() {
+  const body = document.getElementById('memBody');
+  body.innerHTML = '';
+  if (!memories.length) {
+    const d = document.createElement('div');
+    d.className = 'mem-empty';
+    d.textContent = '还没有长期记忆。在聊天里跟她说「你要记住……」，她就会记在这里；以后每次聊天都会带上这些记忆。';
+    body.appendChild(d);
+  } else {
+    memories.forEach((m, i) => {
+      const d = document.createElement('div');
+      d.className = 'mem-item';
+      const txt = document.createElement('div');
+      txt.className = 'mem-txt';
+      txt.textContent = m.text;
+      const time = document.createElement('div');
+      time.className = 'mem-time';
+      time.textContent = m.ts ? fmtTime(m.ts) : '';
+      const del = document.createElement('div');
+      del.className = 'mem-del';
+      del.textContent = '✕';
+      del.title = '删除这条记忆';
+      del.addEventListener('click', () => {
+        memories.splice(i, 1);
+        saveMem(); updateMemEntry(); renderMemory();
+        toast('已删除这条记忆', 1600);
+      });
+      d.appendChild(txt); d.appendChild(time); d.appendChild(del);
+      body.appendChild(d);
+    });
+  }
+  const inp = document.getElementById('memInput');
+  const btn = document.getElementById('memAddBtn');
+  if (btn) btn.disabled = !inp.value.trim();
+}
+function openMemory() {
+  document.getElementById('memInput').value = '';
+  renderMemory();
+  document.getElementById('memMask').classList.add('show');
+}
+function closeMemory() { document.getElementById('memMask').classList.remove('show'); }
+function addMemoryFromInput() {
+  const inp = document.getElementById('memInput');
+  const v = inp.value.trim();
+  if (!v) return;
+  const added = addMemory(v, { silent: true });
+  if (!added) { toast('这条已经在记忆里了', 1800); return; }
+  inp.value = '';
+  renderMemory();
+  toast('已加入长期记忆', 1600);
+}
+
+/* ---------- 语音输入（仿微信：点麦克风切到语音模式 → 按住 说话 → 松开自动发送；上滑取消） ---------- */
+const voiceBtnEl = document.getElementById('voiceBtn');
+const holdBtn = document.getElementById('holdTalk');
+const hud = document.getElementById('voiceHud');
+const hudTime = document.getElementById('hudTime');
+const hudTip = document.getElementById('hudTip');
+const hudSub = document.getElementById('hudSub');
+const hudLive = document.getElementById('hudLive');
+const toastEl = document.getElementById('toast');
+const composerEl = document.querySelector('.composer');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let voiceMode = false;                 // false=键盘模式  true=语音模式（按住 说话）
+let rec = null;                        // 当前识别会话
+let holding = false;                   // 正按住
+let ending = false;                    // 已松开，等最后结果
+let cancelled = false;                 // 上滑取消区
+let fatal = false;                     // 本次会话出现致命错误
+let vPrefix = '', vSuffix = '', vDone = '', vInterim = '';
+let lastError = '';
+let vStartedAt = 0, vRestarts = 0, holdStartY = 0;
+let holdTick = 0, maxTimer = 0, endTimer = 0, toastTimer = 0;
+let micWarmed = false;
+let holdByKey = '';                    // 用键盘按住说话时：'Space' 或 'Alt'
+
+function toast(msg, ms) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms || 2600);
+}
+
+function resizeInput() {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 190) + 'px';
+}
+
+function fmtSec(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+function applyVoiceText(withInterim) {
+  inputEl.value = vPrefix + vDone + (withInterim ? vInterim : '') + vSuffix;
+  const live = (vDone + (withInterim ? vInterim : '')).trim();
+  hudLive.textContent = live;
+  hudLive.style.display = live ? 'block' : 'none';
+  resizeInput();
+  updateSendState();
+}
+
+function showHud(state) {
+  hud.classList.add('show');
+  hud.classList.toggle('cancel', state === 'cancel');
+  hud.classList.toggle('ending', state === 'ending');
+  if (state === 'hold') { hudTip.textContent = '松开 结束'; hudSub.textContent = '上滑取消'; }
+  else if (state === 'cancel') { hudTip.textContent = '松开 取消'; hudSub.textContent = '发送将取消'; }
+  else { hudTip.textContent = '正在识别…'; hudSub.textContent = ''; }
+}
+
+function hideHud() {
+  hud.classList.remove('show', 'cancel', 'ending');
+  hudLive.textContent = '';
+  hudLive.style.display = 'none';
+}
+
+/* 首次切到语音模式时先把麦克风权限问了，免得按住说话时被弹窗打断 */
+function warmMic() {
+  if (micWarmed) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  micWarmed = true;
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
+    st.getTracks().forEach(t => t.stop());
+  }).catch(err => {
+    micWarmed = false;
+    const n = err && err.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') {
+      toast('麦克风被拦截了：点地址栏右边的麦克风图标选「允许」，再按住说话', 4800);
+    } else if (n === 'NotFoundError' || n === 'OverconstrainedError') {
+      toast('没检测到麦克风', 3600);
+    }
+  });
+}
+
+function setVoiceMode(on) {
+  if (on && !SR) { toast('这个浏览器不支持语音输入，请用 Edge 打开本页', 4200); return; }
+  if (!on && (holding || ending)) {
+    cancelSession();
+    hideHud();
+    inputEl.value = vPrefix + vSuffix;
+    resizeInput(); updateSendState();
+  }
+  voiceMode = on;
+  composerEl.classList.toggle('voice-mode', on);
+  voiceBtnEl.title = on ? '切换到键盘' : '语音输入（也可按住空格说话）';
+  if (on) {
+    closeEmoji();
+    warmMic();
+    if (busy) toast('等桜島回完这句再说话', 2000);
+  } else {
+    inputEl.focus();
+  }
+}
+
+function dropRec() {
+  const r = rec;
+  rec = null;
+  if (r) { try { r.abort(); } catch (e) {} }
+}
+
+function cancelSession() {
+  holding = false; ending = false; cancelled = false; fatal = false; holdByKey = '';
+  clearInterval(holdTick); clearTimeout(maxTimer); clearTimeout(endTimer);
+  dropRec();
+  holdBtn.classList.remove('active');
+}
+
+function buildRec() {
+  const r = new SR();
+  r.lang = 'zh-CN';
+  r.continuous = true;
+  r.interimResults = true;
+  r.maxAlternatives = 1;
+
+  r.onresult = (ev) => {
+    if (rec !== r) return;
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const res = ev.results[i];
+      const t = res[0] ? res[0].transcript : '';
+      if (res.isFinal) vDone += t; else interim += t;
+    }
+    vInterim = interim;
+    applyVoiceText(true);
+  };
+
+  r.onerror = (ev) => {
+    if (rec !== r) return;
+    const err = ev.error;
+    if (err === 'aborted' || err === 'no-speech') return;   // 静音：让 onend 续听
+    fatal = true;
+    const inFrame = window.self !== window.top;
+    const noPerm = inFrame
+      ? '预览面板里没有麦克风权限，请在 Edge 独立窗口里用语音输入'
+      : '麦克风被拦截了：点地址栏右边的麦克风图标选「允许」后再试';
+    const map = {
+      'not-allowed': noPerm,
+      'service-not-allowed': noPerm,
+      'network': '语音识别服务连不上（需要联网），检查网络后再试',
+      'audio-capture': '没检测到麦克风，检查一下系统录音设备',
+      'language-not-supported': '当前浏览器不支持中文语音识别'
+    };
+    lastError = map[err] || ('语音识别出错：' + err);
+  };
+
+  r.onend = () => {
+    if (rec !== r) return;
+    if (fatal) {
+      const msg = lastError;
+      const p = vPrefix, s = vSuffix;
+      cancelSession();
+      hideHud();
+      inputEl.value = p + s;
+      resizeInput(); updateSendState();
+      if (msg) toast(msg, 4600);
+      return;
+    }
+    if (holding && !ending && !cancelled && Date.now() - vStartedAt < 60000 && vRestarts < 40) {
+      // 还按着时引擎因静音自动断开：接着听
+      vRestarts++;
+      setTimeout(() => {
+        if (rec !== r || !holding || ending || cancelled || fatal) return;
+        try { r.start(); } catch (e) {}
+      }, 100);
+      return;
+    }
+    if (ending) concludeHold();
+  };
+  return r;
+}
+
+function startHold(e) {
+  if ((!voiceMode && e) || holding || ending) return;   // 键盘(空格/Alt)可在任意模式说话；鼠标按住仅在语音模式
+  if (!SR) { toast('这个浏览器不支持语音输入，请用 Edge 打开本页', 4200); return; }
+  if (busy) { toast('等桜島回完这句再说话'); return; }
+  if (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    try { if (e.pointerId !== undefined) holdBtn.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  holding = true; cancelled = false; ending = false; fatal = false; lastError = '';
+  holdStartY = e ? (e.clientY || 0) : 0;
+  vRestarts = 0; vStartedAt = Date.now();
+
+  const len = inputEl.value.length;
+  const s = inputEl.selectionStart;
+  const pos = (s === null || s === undefined) ? len : Math.min(Math.max(s, 0), len);
+  vPrefix = inputEl.value.slice(0, pos);
+  vSuffix = inputEl.value.slice(pos);
+  vDone = ''; vInterim = '';
+  applyVoiceText(false);
+
+  hudTime.textContent = '00:00';
+  holdBtn.classList.add('active');
+  showHud('hold');
+  clearInterval(holdTick);
+  holdTick = setInterval(() => { hudTime.textContent = fmtSec(Date.now() - vStartedAt); }, 200);
+
+  clearTimeout(maxTimer);
+  maxTimer = setTimeout(() => { if (holding) endHold(); }, 60000);   // 微信最长 60 秒
+
+  let r;
+  try { r = buildRec(); }
+  catch (err) { cancelSession(); hideHud(); toast('语音输入启动失败：' + err.message, 4000); return; }
+  rec = r;
+  try { r.start(); }
+  catch (err) {
+    cancelSession(); hideHud();
+    inputEl.value = vPrefix + vSuffix;
+    resizeInput(); updateSendState();
+    toast('语音输入启动失败：' + err.message, 4000);
+  }
+}
+
+function moveHold(e) {
+  if (!holding || ending) return;
+  const nowCancel = holdStartY - (e.clientY || 0) > 48;
+  if (nowCancel !== cancelled) {
+    cancelled = nowCancel;
+    showHud(cancelled ? 'cancel' : 'hold');
+  }
+}
+
+function endHold(auto) {
+  if (!holding) return;
+  holding = false;
+  holdByKey = '';
+  holdBtn.classList.remove('active');
+  clearInterval(holdTick);
+  clearTimeout(maxTimer);
+
+  if (cancelled) {   // 上滑取消：不发送
+    cancelSession();
+    hideHud();
+    inputEl.value = vPrefix + vSuffix;
+    resizeInput(); updateSendState();
+    if (!auto) toast('已取消', 1400);
+    return;
+  }
+  if (Date.now() - vStartedAt < 350 && !vDone) {   // 点一下没按住
+    cancelSession();
+    hideHud();
+    inputEl.value = vPrefix + vSuffix;
+    resizeInput(); updateSendState();
+    toast('说话时间太短');
+    return;
+  }
+  ending = true;
+  clearTimeout(endTimer);
+  showHud('ending');
+  if (rec) { try { rec.stop(); } catch (e) {} }
+  endTimer = setTimeout(() => { concludeHold(); }, 2600);   // 兜底：等不到 onend 也收尾
+}
+
+function concludeHold() {
+  if (!ending) return;
+  ending = false;
+  clearTimeout(endTimer); clearInterval(holdTick); clearTimeout(maxTimer);
+  dropRec();
+  holdBtn.classList.remove('active');
+  hideHud();
+  const text = (vPrefix + vDone + vSuffix).trim();
+  if (text) {
+    inputEl.value = text;
+    resizeInput(); updateSendState();
+    send();                       // 像微信松开即发送
+  } else {
+    inputEl.value = vPrefix + vSuffix;
+    resizeInput(); updateSendState();
+    toast(lastError || '没听清，再说一次');
+  }
+}
+
+/* ---------- 事件 ---------- */
+sendBtn.addEventListener('click', send);
+
+/* 图片：点图标选图 / 粘贴截图 / 拖入图片 */
+const imgFileEl = document.getElementById('imgFile');
+const chatEl = document.querySelector('.chat');
+document.getElementById('imgBtn').addEventListener('click', () => { closeEmoji(); imgFileEl.click(); });
+imgFileEl.addEventListener('change', () => {
+  const files = Array.from(imgFileEl.files || []);
+  imgFileEl.value = '';
+  if (files.length) addImageFiles(files);
+});
+document.addEventListener('paste', (e) => {
+  const cd = e.clipboardData;
+  if (!cd) return;
+  let files = [];
+  if (cd.items && cd.items.length) {
+    for (const it of cd.items) {
+      if (it.kind === 'file' && /^image\//.test(it.type)) {
+        const f = it.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+  }
+  if (!files.length && cd.files) files = Array.from(cd.files).filter(f => /^image\//.test(f.type || ''));
+  if (files.length) { e.preventDefault(); addImageFiles(files); }
+});
+let dragDepth = 0;
+const dtHasFiles = (e) => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0);
+chatEl.addEventListener('dragenter', (e) => {
+  if (!dtHasFiles(e)) return;
+  e.preventDefault(); dragDepth++; chatEl.classList.add('dragging');
+});
+chatEl.addEventListener('dragover', (e) => {
+  if (!dtHasFiles(e)) return;
+  e.preventDefault();
+  try { e.dataTransfer.dropEffect = 'copy'; } catch (err) {}
+});
+chatEl.addEventListener('dragleave', (e) => {
+  if (!dtHasFiles(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) chatEl.classList.remove('dragging');
+});
+chatEl.addEventListener('drop', (e) => {
+  if (!dtHasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; chatEl.classList.remove('dragging');
+  const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter(f => /^image\//.test(f.type || ''));
+  if (files.length) addImageFiles(files); else toast('只能拖入图片文件');
+});
+document.getElementById('imgViewer').addEventListener('click', closeViewer);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeViewer(); });
+voiceBtnEl.addEventListener('click', () => { closeEmoji(); setVoiceMode(!voiceMode); });
+holdBtn.addEventListener('pointerdown', (e) => startHold(e));
+holdBtn.addEventListener('pointermove', (e) => moveHold(e));
+holdBtn.addEventListener('pointerup', (e) => { if (holding) { e.preventDefault(); endHold(); } });
+holdBtn.addEventListener('pointercancel', () => { if (holding) { cancelled = true; endHold(); } });
+holdBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+/* 按住空格说话：语音模式下空格就是说话；键盘模式下输入框里有字时空格照常打字 */
+function spaceStartsHold(e) {
+  if (e.code !== 'Space' && e.key !== ' ') return false;
+  if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return false;
+  if (voiceMode) return true;
+  const el = e.target;
+  if (el === inputEl) return inputEl.value.trim() === '';
+  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return false;
+  return true;
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Alt' && voiceMode && !e.repeat && !holding && !ending) {
+    e.preventDefault(); holdByKey = 'Alt'; startHold(null);
+    if (!holding) holdByKey = '';
+    return;
+  }
+  if (!e.repeat && !holding && !ending && spaceStartsHold(e)) {
+    e.preventDefault();
+    holdByKey = 'Space';
+    startHold(null);
+    if (!holding) holdByKey = '';
+  }
+});
+document.addEventListener('keyup', (e) => {
+  if (e.key === 'Alt' && holding && holdByKey === 'Alt') { e.preventDefault(); endHold(); return; }
+  if ((e.code === 'Space' || e.key === ' ') && holding && holdByKey === 'Space') { e.preventDefault(); endHold(); }
+});
+window.addEventListener('blur', () => { if (holding) endHold(); });
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 190) + 'px';
+  updateSendState();
+});
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  if (e.key === 'Escape') closeEmoji();
+});
+document.getElementById('emojiBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleEmoji(); });
+document.getElementById('historyBtn').addEventListener('click', openHistory);
+document.getElementById('memEntry').addEventListener('click', openMemory);
+document.getElementById('memClose').addEventListener('click', closeMemory);
+document.getElementById('memMask').addEventListener('click', (e) => { if (e.target.id === 'memMask') closeMemory(); });
+document.getElementById('memClear').addEventListener('click', () => {
+  if (!memories.length) return;
+  if (!confirm('清空全部长期记忆？')) return;
+  memories = [];
+  saveMem(); updateMemEntry(); renderMemory();
+  toast('长期记忆已清空', 1600);
+});
+document.getElementById('memAddBtn').addEventListener('click', addMemoryFromInput);
+document.getElementById('memInput').addEventListener('input', () => {
+  document.getElementById('memAddBtn').disabled = !document.getElementById('memInput').value.trim();
+});
+document.getElementById('memInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); addMemoryFromInput(); }
+});
+document.getElementById('histClose').addEventListener('click', closeHistory);
+document.getElementById('histMask').addEventListener('click', (e) => { if (e.target.id === 'histMask') closeHistory(); });
+document.getElementById('clear').addEventListener('click', () => {
+  if (busy) return;
+  if (holding || ending) {
+    cancelSession(); hideHud();
+    inputEl.value = vPrefix + vSuffix;
+    resizeInput(); updateSendState();
+  }
+  log = [];
+  msgsEl.innerHTML = '';
+  msgsEl.dataset.lastTs = '';
+  saveLog(); updateSession();
+  closeHistory();
+  inputEl.focus();
+});
+document.querySelectorAll('.titlebar .tb span').forEach((el, i) => {
+  el.addEventListener('click', () => { if (el.classList.contains('close')) window.close(); });
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.emoji-panel') && !e.target.closest('#emojiBtn')) closeEmoji();
+});
+document.getElementById('searchInput').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const q = e.target.value.trim();
+  if (!q) return;
+  fillHistory(log.filter(it => (it.content || '').includes(q) || (((it.images && it.images.length) || it.imageGone) && q.includes('图'))), '没有找到相关聊天记录');
+});
+
+loadMem();
+buildEmoji();
+loadLog();
+updateSendState();
+refreshStatus();
+setInterval(refreshStatus, 5000);
+inputEl.focus();
+</script>
+</body>
+</html>

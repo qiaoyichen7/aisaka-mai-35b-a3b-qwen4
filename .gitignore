@@ -1,0 +1,31 @@
+# 模型权重（体积大，放 Hugging Face）
+models/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.zip
+
+# 训练输出 / 日志
+output/
+checkpoints/
+train.log
+*.log
+
+# 本地配置与个人环境
+scripts/local_config.bat
+.env
+.autodl.json
+
+# 完整训练数据不随仓库分发，只留示例
+data/*.jsonl
+data/train*.json
+!data/sample_conversations.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/

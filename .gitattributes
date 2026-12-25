@@ -1,0 +1,5 @@
+# 统一换行：文本用 LF，bat 用 CRLF（Windows cmd 更稳）
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
